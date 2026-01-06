@@ -46,6 +46,100 @@ export MCP_AUTH_TOKEN="your-auth-token-here"
 npm run build
 ```
 
+## 🚀 快速开始
+
+### 验证安装
+
+安装完成后，您可以验证项目是否正确编译：
+
+```bash
+# 查看 build 目录结构
+ls -la build/
+
+# 应该看到以下文件：
+# - index.js (入口文件)
+# - server.js
+# - config/、services/、tools/、types/ 等目录
+```
+
+### 测试 MCP 服务器（可选）
+
+```bash
+# 直接运行测试（会等待 stdio 输入）
+node build/index.js
+
+# 按 Ctrl+C 退出测试
+```
+
+### 在 AI 助手中使用
+
+配置完成后（见下文"与 AI 助手集成"），您就可以在 Claude Code 或 Cursor 中使用所有工具了。
+
+**示例命令**：
+
+```
+# 查看对象字段
+"查看 User 对象有哪些字段？"
+
+# 获取对象元数据
+"获取 Order 对象的完整元数据，包括引用对象"
+
+# 获取字段数据范围
+"获取 User.status 字段的可选值"
+
+# 刷新缓存
+"刷新元数据缓存"
+
+# 获取字段模式详情
+"获取字段模式 string_field_schema 的详细信息"
+```
+
+**可用的 7 个工具**：
+
+| 工具名称 | 功能描述 |
+|---------|---------|
+| `get_metadata` | 获取所有元数据 bundle |
+| `get_object_type_metadata` | 获取指定对象的元数据 bundle |
+| `get_object_type` | 获取指定对象类型信息 |
+| `get_object_fields` | 获取对象字段列表 |
+| `get_field_data_range` | 获取字段数据范围 |
+| `get_field_schema` | 获取字段模式详情 |
+| `refresh_metadata_cache` | 刷新服务端缓存 |
+
+### 常见问题
+
+**Q: 编译时出现 TypeScript 错误？**
+
+A: 确保使用的是 Node.js v18+ 和 TypeScript 5.3+：
+
+```bash
+# 检查版本
+node --version  # 应该 >= v18
+npm --version
+
+# 重新安装依赖
+rm -rf node_modules package-lock.json
+npm install
+
+# 重新编译
+npm run build
+```
+
+**Q: 找不到 build/index.js 文件？**
+
+A: 请确保已经运行编译命令：
+
+```bash
+npm run build
+```
+
+**Q: AI 助手无法连接到 MCP 服务器？**
+
+A: 检查以下几点：
+1. 是否已运行 `npm run build` 编译项目
+2. 配置文件中的路径是否正确（`/Users/qs/vibe/python-demo/build/index.js`）
+3. 是否已配置认证 Token：`npm config get mcp-auth-token`
+
 ## 配置说明
 
 ### 必需配置
