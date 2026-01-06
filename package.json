@@ -1,0 +1,35 @@
+{
+  "name": "mcp-metadata-server",
+  "version": "1.0.0",
+  "description": "MCP 服务器，用于调用元数据 API 获取企业系统数据",
+  "type": "module",
+  "main": "build/index.js",
+  "bin": {
+    "mcp-metadata-server": "build/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "prepare": "npm run build",
+    "dev": "tsc --watch"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "metadata",
+    "api"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.1",
+    "node-fetch": "^3.3.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "typescript": "^5.3.3"
+  },
+  "config": {
+    "mcp-auth-token": ""
+  }
+}
