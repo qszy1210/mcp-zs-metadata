@@ -1,5 +1,6 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { ListToolsRequestSchema, CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import {
   GetMetadataTool,
   GetObjectTypeMetadataTool,
@@ -10,6 +11,7 @@ import {
   RefreshCacheTool
 } from './tools/index.js';
 import { MetadataService } from './services/metadata-service.js';
+import type { Tool } from './tools/tool-interface.js';
 
 /**
  * MCP 服务器配置
@@ -18,14 +20,14 @@ import { MetadataService } from './services/metadata-service.js';
 export class MCPServer {
   private readonly server: Server;
   private readonly metadataService: MetadataService;
-  private readonly tools: Map<string, any>;
+  private readonly tools: Map<string, Tool>;
 
   constructor() {
     // 初始化服务
     this.metadataService = new MetadataService();
 
     // 初始化所有工具
-    this.tools = new Map([
+    this.tools = new Map<string, Tool>([
       ['get_metadata', new GetMetadataTool(this.metadataService)],
       ['get_object_type_metadata', new GetObjectTypeMetadataTool(this.metadataService)],
       ['get_object_type', new GetObjectTypeTool(this.metadataService)],
@@ -33,7 +35,7 @@ export class MCPServer {
       ['get_field_data_range', new GetFieldDataRangeTool(this.metadataService)],
       ['get_field_schema', new GetFieldSchemaTool(this.metadataService)],
       ['refresh_metadata_cache', new RefreshCacheTool(this.metadataService)]
-    ]);
+    ] as [string, Tool][]);
 
     // 创建 MCP 服务器实例
     this.server = new Server(
@@ -43,7 +45,7 @@ export class MCPServer {
       },
       {
         capabilities: {
-          tools: {} // 声明支持工具
+          tools: {}
         }
       }
     );
@@ -57,17 +59,18 @@ export class MCPServer {
   private setupHandlers(): void {
     // 注册工具列表处理器
     this.server.setRequestHandler(
-      'tools/list',
+      ListToolsRequestSchema,
       async () => {
+        const toolDefinitions = Array.from(this.tools.values()).map(tool => tool.definition);
         return {
-          tools: Array.from(this.tools.values()).map(tool => tool.definition)
+          tools: toolDefinitions
         };
       }
     );
 
     // 注册工具调用处理器
     this.server.setRequestHandler(
-      'tools/call',
+      CallToolRequestSchema,
       async (request) => {
         const { name, arguments: args } = request.params;
 
