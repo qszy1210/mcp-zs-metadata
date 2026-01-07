@@ -142,7 +142,7 @@ npm run build
 
 A: 检查以下几点：
 1. 是否已运行 `npm run build` 编译项目
-2. 配置文件中的路径是否正确（`/Users/qs/vibe/python-demo/build/index.js`）
+2. 配置文件中的路径是否正确（`/Users/qs/vibe/mcp-metadata/build/index.js`）
 3. 是否已配置认证 Token：`npm config get mcp-auth-token`
 
 ## 配置说明
@@ -181,7 +181,7 @@ export MCP_TENANT="CUSTOM_TENANT"
   "mcpServers": {
     "metadata": {
       "command": "node",
-      "args": ["/Users/qs/vibe/python-demo/build/index.js"],
+      "args": ["/Users/qs/vibe/mcp-metadata/build/index.js"],
       "env": {
         "MCP_AUTH_TOKEN": "your-token-here"
       }
@@ -199,7 +199,7 @@ export MCP_TENANT="CUSTOM_TENANT"
   "mcpServers": {
     "metadata": {
       "command": "node",
-      "args": ["//Users/qs/vibe/python-demo/build/index.js"]
+      "args": ["//Users/qs/vibe/mcp-metadata/build/index.js"]
     }
   }
 }
@@ -212,7 +212,7 @@ export MCP_TENANT="CUSTOM_TENANT"
   "mcpServers": {
     "metadata": {
       "command": "npm",
-      "args": ["--prefix", "/Users/qs/vibe/python-demo", "run", "start:mcp"]
+      "args": ["--prefix", "/Users/qs/vibe/mcp-metadata", "run", "start:mcp"]
     }
   }
 }
