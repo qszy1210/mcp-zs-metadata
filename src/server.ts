@@ -8,7 +8,8 @@ import {
   GetObjectFieldsTool,
   GetFieldDataRangeTool,
   GetFieldSchemaTool,
-  RefreshCacheTool
+  RefreshCacheTool,
+  GetAllDictDataTool
 } from './tools/index.js';
 import { MetadataService } from './services/metadata-service.js';
 import type { Tool } from './tools/tool-interface.js';
@@ -34,7 +35,8 @@ export class MCPServer {
       ['get_object_fields', new GetObjectFieldsTool(this.metadataService)],
       ['get_field_data_range', new GetFieldDataRangeTool(this.metadataService)],
       ['get_field_schema', new GetFieldSchemaTool(this.metadataService)],
-      ['refresh_metadata_cache', new RefreshCacheTool(this.metadataService)]
+      ['refresh_metadata_cache', new RefreshCacheTool(this.metadataService)],
+      ['get_all_dict_data', new GetAllDictDataTool(this.metadataService)]
     ] as [string, Tool][]);
 
     // 创建 MCP 服务器实例

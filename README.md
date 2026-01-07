@@ -92,9 +92,13 @@ node build/index.js
 
 # 获取字段模式详情
 "获取字段模式 string_field_schema 的详细信息"
+
+# 获取字典数据
+"获取系统中所有字典数据"
+"获取 192.168.1.104:30337 服务器的字典数据"
 ```
 
-**可用的 7 个工具**：
+**可用的 8 个工具**：
 
 | 工具名称 | 功能描述 |
 |---------|---------|
@@ -105,6 +109,7 @@ node build/index.js
 | `get_field_data_range` | 获取字段数据范围 |
 | `get_field_schema` | 获取字段模式详情 |
 | `refresh_metadata_cache` | 刷新服务端缓存 |
+| `get_all_dict_data` | 获取所有简单字典数据 |
 
 ### 常见问题
 
@@ -417,6 +422,37 @@ MCP 服务器提供了 7 个工具用于访问企业元数据 API：
 
 ---
 
+#### 8. `get_all_dict_data`
+
+获取系统中所有简单字典数据，包含字典编码、名称、值等信息。
+
+**参数**：
+- `dictBaseUrl` (string, 可选): 字典服务地址。如果不提供，则使用默认的 API 基础 URL
+
+**示例调用**：
+```json
+{
+  "name": "get_all_dict_data",
+  "arguments": {
+    "dictBaseUrl": "http://192.168.1.104:30337"
+  }
+}
+```
+
+**使用场景**：
+- 查看系统中所有可用的字典数据
+- 获取枚举字段的可选值
+- 数据验证和筛选
+- 了解业务数据的取值范围
+- 生成下拉选项和选择列表
+
+**注意事项**：
+- 此工具会调用独立的字典服务接口
+- 支持自定义字典服务地址
+- 返回的数据包含完整的字典信息
+
+---
+
 ### 工具使用示例
 
 #### 示例 1：查看用户对象的字段列表
@@ -445,6 +481,16 @@ AI：[调用 get_object_type_metadata，objectTypeName="Order", withRefObject=tr
 ```
 用户：刷新元数据缓存
 AI：[调用 refresh_metadata_cache]
+```
+
+#### 示例 5：获取字典数据
+
+```
+用户：获取系统中所有字典数据
+AI：[调用 get_all_dict_data]
+
+用户：获取指定服务器上的字典数据
+AI：[调用 get_all_dict_data，dictBaseUrl="http://192.168.1.104:30337"]
 ```
 
 ## 开发

@@ -124,4 +124,27 @@ export class MetadataService {
   async getMetadataById(id: string): Promise<MetadataResponse> {
     return this.getMetadataBundle({ id });
   }
+
+  /**
+   * 获取所有简单字典数据
+   */
+  async getAllDictData(dictBaseUrl?: string): Promise<any[]> {
+    // 支持自定义字典服务地址，否则使用默认地址
+    const baseUrl = dictBaseUrl || this.config.apiBaseUrl;
+    const url = `${baseUrl}/authority/system/dict-data/list-all-simple`;
+
+    // 字典服务需要特殊的请求头
+    const headers = {
+      ...this.getHeaders(),
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'knife4j-gateway-code': 'ROOT',
+      'Request-Origion': 'Knife4j'
+    };
+
+    return HttpClient.request<any[]>({
+      url,
+      method: 'GET',
+      headers
+    });
+  }
 }

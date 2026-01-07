@@ -5,5 +5,6 @@ export {
   GetObjectFieldsTool,
   GetFieldDataRangeTool,
   GetFieldSchemaTool,
-  RefreshCacheTool
+  RefreshCacheTool,
+  GetAllDictDataTool
 } from './metadata-tool.js';

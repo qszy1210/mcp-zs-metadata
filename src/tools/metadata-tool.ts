@@ -370,3 +370,52 @@ export class RefreshCacheTool {
     }
   }
 }
+
+/**
+ * MCP 工具：获取所有字典数据
+ */
+export class GetAllDictDataTool {
+  constructor(private readonly metadataService: MetadataService) {}
+
+  get definition() {
+    return {
+      name: 'get_all_dict_data',
+      description: '获取系统中所有简单字典数据，包含字典编码、名称、值等信息',
+      inputSchema: {
+        type: 'object' as const,
+        properties: {
+          dictBaseUrl: {
+            type: 'string' as const,
+            description: '可选的字典服务地址。如果不提供，则使用默认的 API 基础 URL'
+          }
+        }
+      }
+    };
+  }
+
+  async execute(args: Record<string, unknown>) {
+    try {
+      const dictBaseUrl = args.dictBaseUrl && typeof args.dictBaseUrl === 'string'
+        ? args.dictBaseUrl
+        : undefined;
+
+      const data = await this.metadataService.getAllDictData(dictBaseUrl);
+
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify(data, null, 2)
+        }]
+      };
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : '未知错误';
+      return {
+        content: [{
+          type: 'text',
+          text: `获取字典数据失败: ${errorMessage}`
+        }],
+        isError: true
+      };
+    }
+  }
+}
