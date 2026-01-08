@@ -1,5 +1,5 @@
 import { HttpClient } from './http-client.js';
-import type { MetadataResponse, ObjectType, Field, FieldSchema } from '../types/index.js';
+import type { MetadataResponse, ObjectType, Field, FieldSchema, AppConfig } from '../types/index.js';
 import { NpmConfigReader } from '../config/npm-config.js';
 
 /**
@@ -7,16 +7,29 @@ import { NpmConfigReader } from '../config/npm-config.js';
  * 遵循单一职责原则：专注于元数据 API 调用
  */
 export class MetadataService {
-  private readonly config = NpmConfigReader.getConfig();
+  private configPromise: Promise<AppConfig>;
+
+  constructor() {
+    // 初始化时获取配置（异步）
+    this.configPromise = NpmConfigReader.getConfig();
+  }
+
+  /**
+   * 获取配置（确保已初始化）
+   */
+  private async getConfig(): Promise<AppConfig> {
+    return this.configPromise;
+  }
 
   /**
    * 通用请求头
    */
-  private getHeaders() {
+  private async getHeaders() {
+    const config = await this.getConfig();
     return {
-      'Authorization': this.config.authToken,
-      'X-Request-Platform': this.config.platform,
-      'X-Request-Tenant': this.config.tenant
+      'Authorization': config.authToken,
+      'X-Request-Platform': config.platform,
+      'X-Request-Tenant': config.tenant
     };
   }
 
@@ -24,12 +37,13 @@ export class MetadataService {
    * 获取元数据 bundle（所有元数据）
    */
   async getMetadataBundle(params?: Record<string, string>): Promise<MetadataResponse> {
-    const url = `${this.config.apiBaseUrl}/api/enterprise/sys/metadata/bundle`;
+    const config = await this.getConfig();
+    const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/bundle`;
 
     return HttpClient.request<MetadataResponse>({
       url,
       method: 'GET',
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       params
     });
   }
@@ -41,12 +55,13 @@ export class MetadataService {
     objectTypeName: string,
     withRefObject: boolean = false
   ): Promise<MetadataResponse> {
-    const url = `${this.config.apiBaseUrl}/api/enterprise/sys/metadata/bundle/${objectTypeName}`;
+    const config = await this.getConfig();
+    const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/bundle/${objectTypeName}`;
 
     return HttpClient.request<MetadataResponse>({
       url,
       method: 'GET',
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       params: { withRefObject: String(withRefObject) }
     });
   }
@@ -55,12 +70,13 @@ export class MetadataService {
    * 获取指定对象类型
    */
   async getObjectType(objectName: string, withDetail: boolean = false): Promise<ObjectType> {
-    const url = `${this.config.apiBaseUrl}/api/enterprise/sys/metadata/objectTypes/${objectName}`;
+    const config = await this.getConfig();
+    const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/objectTypes/${objectName}`;
 
     return HttpClient.request<ObjectType>({
       url,
       method: 'GET',
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       params: { withDetail: String(withDetail) }
     });
   }
@@ -69,12 +85,13 @@ export class MetadataService {
    * 获取指定对象类型的字段列表
    */
   async getObjectFields(objectName: string): Promise<Field[]> {
-    const url = `${this.config.apiBaseUrl}/api/enterprise/sys/metadata/objectTypes/${objectName}/fields`;
+    const config = await this.getConfig();
+    const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/objectTypes/${objectName}/fields`;
 
     return HttpClient.request<Field[]>({
       url,
       method: 'GET',
-      headers: this.getHeaders()
+      headers: await this.getHeaders()
     });
   }
 
@@ -82,12 +99,13 @@ export class MetadataService {
    * 获取指定字段的数据范围
    */
   async getFieldDataRange(objectTypeName: string, fieldName: string): Promise<any[]> {
-    const url = `${this.config.apiBaseUrl}/api/enterprise/sys/metadata/fieldDataRange/${objectTypeName}/${fieldName}`;
+    const config = await this.getConfig();
+    const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/fieldDataRange/${objectTypeName}/${fieldName}`;
 
     return HttpClient.request<any[]>({
       url,
       method: 'GET',
-      headers: this.getHeaders()
+      headers: await this.getHeaders()
     });
   }
 
@@ -95,12 +113,13 @@ export class MetadataService {
    * 获取指定字段模式的元数据信息
    */
   async getFieldSchema(fieldSchemaId: string): Promise<FieldSchema> {
-    const url = `${this.config.apiBaseUrl}/api/enterprise/sys/metadata/fieldSchemas/${fieldSchemaId}`;
+    const config = await this.getConfig();
+    const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/fieldSchemas/${fieldSchemaId}`;
 
     return HttpClient.request<FieldSchema>({
       url,
       method: 'GET',
-      headers: this.getHeaders()
+      headers: await this.getHeaders()
     });
   }
 
@@ -108,12 +127,13 @@ export class MetadataService {
    * 刷新服务端元数据缓存
    */
   async refreshCache(): Promise<boolean> {
-    const url = `${this.config.apiBaseUrl}/api/enterprise/sys/metadata/refreshCache`;
+    const config = await this.getConfig();
+    const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/refreshCache`;
 
     return HttpClient.request<boolean>({
       url,
       method: 'POST',
-      headers: this.getHeaders()
+      headers: await this.getHeaders()
     });
   }
 
@@ -129,14 +149,15 @@ export class MetadataService {
    * 获取所有简单字典数据
    */
   async getAllDictData(dictBaseUrl?: string): Promise<any[]> {
+    const config = await this.getConfig();
     // 支持自定义字典服务地址，否则使用默认地址
-    const baseUrl = dictBaseUrl || this.config.apiBaseUrl;
+    const baseUrl = dictBaseUrl || config.apiBaseUrl;
     const url = `${baseUrl}/api/authority/system/dict-data/list-all-simple`;
 
     return HttpClient.request<any[]>({
       url,
       method: 'GET',
-      headers: this.getHeaders()
+      headers: await this.getHeaders()
     });
   }
 }

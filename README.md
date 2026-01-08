@@ -26,19 +26,40 @@
 npm install
 ```
 
-### 2. 配置认证 Token
+### 2. 配置认证
 
-**方法一：使用 npm config（推荐）**
+支持两种认证方式，优先级：Token > 用户名密码
 
+**方式一：直接使用 Token（推荐，适合 Token 未过期的情况）**
+
+使用 npm config：
 ```bash
 npm config set mcp-auth-token "your-auth-token-here"
 ```
 
-**方法二：使用环境变量**
-
+或使用环境变量：
 ```bash
 export MCP_AUTH_TOKEN="your-auth-token-here"
 ```
+
+**方式二：使用用户名密码自动登录（适合 Token 过期或未配置的情况）**
+
+使用 npm config：
+```bash
+npm config set mcp-username "your-username"
+npm config set mcp-password "your-password"
+```
+
+或使用环境变量：
+```bash
+export MCP_USERNAME="your-username"
+export MCP_PASSWORD="your-password"
+```
+
+**注意**：
+- 如果配置了 `MCP_AUTH_TOKEN`，将优先使用 Token
+- 如果未配置 Token，系统会自动使用用户名密码登录获取 `accessToken`
+- Token 存在有效期，过期后需要重新获取或使用用户名密码自动登录
 
 ### 3. 编译项目
 
@@ -143,15 +164,36 @@ npm run build
 A: 检查以下几点：
 1. 是否已运行 `npm run build` 编译项目
 2. 配置文件中的路径是否正确（`/Users/qs/vibe/mcp-metadata/build/index.js`）
-3. 是否已配置认证 Token：`npm config get mcp-auth-token`
+3. 是否已配置认证：
+   - Token 方式：`npm config get mcp-auth-token`
+   - 用户名密码方式：`npm config get mcp-username` 和 `npm config get mcp-password`
+
+**Q: Token 过期了怎么办？**
+
+A: 有两种解决方案：
+1. 重新配置 Token：`npm config set mcp-auth-token "new-token"`
+2. 配置用户名密码，系统会自动登录获取新的 Token：
+   ```bash
+   npm config set mcp-username "your-username"
+   npm config set mcp-password "your-password"
+   ```
 
 ## 配置说明
 
 ### 必需配置
 
+**认证配置（二选一）**：
+
 | 配置项 | npm config key | 环境变量 | 说明 |
 |--------|----------------|----------|------|
-| 认证 Token | `mcp-auth-token` | `MCP_AUTH_TOKEN` | API 认证令牌 |
+| 认证 Token | `mcp-auth-token` | `MCP_AUTH_TOKEN` | API 认证令牌（优先级高） |
+| 用户名 | `mcp-username` | `MCP_USERNAME` | 登录用户名（需配合密码使用） |
+| 密码 | `mcp-password` | `MCP_PASSWORD` | 登录密码（需配合用户名使用） |
+
+**配置说明**：
+- 如果配置了 `MCP_AUTH_TOKEN`，将直接使用该 Token
+- 如果未配置 Token，系统会自动使用 `MCP_USERNAME` 和 `MCP_PASSWORD` 登录获取 `accessToken`
+- Token 存在有效期，过期后会自动使用用户名密码重新登录
 
 ### 可选配置
 
@@ -520,6 +562,7 @@ src/
 │   └── index.ts
 ├── services/
 │   ├── http-client.ts    # HTTP 客户端
+│   ├── auth-service.ts  # 认证服务（登录）
 │   └── metadata-service.ts # 元数据服务
 └── types/
     └── index.ts          # 类型定义
@@ -536,19 +579,31 @@ src/
 
 ## 故障排除
 
-### 问题：认证 token 未配置
+### 问题：认证配置未找到
 
 **错误信息**：
 ```
-认证 token 未配置。
-请运行: npm config set mcp-auth-token <your-token>
-或设置环境变量: MCP_AUTH_TOKEN
+认证配置未找到。
+请配置以下之一：
+1. Token: npm config set mcp-auth-token <your-token> 或设置环境变量 MCP_AUTH_TOKEN
+2. 用户名密码: npm config set mcp-username <username> 和 npm config set mcp-password <password>
+   或设置环境变量 MCP_USERNAME 和 MCP_PASSWORD
 ```
 
 **解决方案**：
+
+**方案一：使用 Token（推荐）**
 ```bash
 npm config set mcp-auth-token "your-actual-token"
 ```
+
+**方案二：使用用户名密码自动登录**
+```bash
+npm config set mcp-username "your-username"
+npm config set mcp-password "your-password"
+```
+
+系统会自动使用用户名密码登录获取 `accessToken`。
 
 ### 问题：无法连接 API
 
@@ -559,22 +614,35 @@ npm config set mcp-auth-token "your-actual-token"
 
 **调试步骤**：
 ```bash
-# 检查配置
+# 检查 Token 配置
 npm config get mcp-auth-token
 
-# 测试 API 连接
+# 检查用户名密码配置
+npm config get mcp-username
+npm config get mcp-password
+
+# 测试 API 连接（使用 Token）
 curl -H "Authorization: $(npm config get mcp-auth-token)" \
      -H "X-Request-Platform: ZSSY_PORTAL" \
      -H "X-Request-Tenant: ZSTAX" \
      http://localhost:9631/api/enterprise/sys/metadata/bundle
+
+# 测试登录接口（获取新 Token）
+curl -X POST http://localhost:9631/api/oauth/auth/login \
+     -H "Content-Type: application/json" \
+     -H "X-Request-Platform: ZSSY_PORTAL" \
+     -d '{"username":"your-username","password":"your-password","smsCode":"123","captchaId":"","loginType":1,"platform":"ZSSY_PORTAL","clientType":"PC"}'
 ```
 
 ## 安全性
 
-- ⚠️ **不要将 `mcp-auth-token` 提交到 Git**
-- ⚠️ **使用 `.gitignore` 排除敏感配置**
+- ⚠️ **不要将认证信息提交到 Git**
+  - 不要提交 `mcp-auth-token`、`mcp-username`、`mcp-password`
+  - 使用 `.gitignore` 排除敏感配置
 - ✅ **Token 存储在 npm 配置中，相对安全**
 - ✅ **支持环境变量，适合 CI/CD 场景**
+- ✅ **Token 过期后自动使用用户名密码重新登录**
+- ⚠️ **密码建议使用加密存储或环境变量，避免明文配置**
 
 ## 许可证
 

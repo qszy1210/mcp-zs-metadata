@@ -56,6 +56,7 @@ export interface HttpRequestConfig {
   method: 'GET' | 'POST' | 'PUT' | 'DELETE';
   headers?: Record<string, string>;
   params?: Record<string, string>;
+  body?: string;
 }
 
 /**
@@ -74,4 +75,38 @@ export interface AppConfig {
   apiBaseUrl: string;
   platform: string;
   tenant: string;
+}
+
+/**
+ * 登录请求参数
+ */
+export interface LoginRequest {
+  username: string;
+  password: string;
+  smsCode?: string;
+  captchaId?: string;
+  loginType?: number;
+  platform: string;
+  clientType?: string;
+}
+
+/**
+ * 登录响应数据
+ */
+export interface LoginResponseData {
+  accessToken: string;
+  refreshToken: string;
+  expiresTime: number;
+  userId: string;
+  tenantCode: string;
+  user: any;
+}
+
+/**
+ * 登录响应
+ */
+export interface LoginResponse {
+  code: number;
+  msg: string;
+  data: LoginResponseData;
 }
