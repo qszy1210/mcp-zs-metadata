@@ -11,6 +11,9 @@ export class NpmConfigReader {
   private static readonly USERNAME_KEY = 'mcp-username';
   private static readonly PASSWORD_KEY = 'mcp-password';
 
+  // Token 缓存（内存缓存）
+  private static cachedToken: string | null = null;
+
   /**
    * 从 npm config 或环境变量获取配置值
    */
@@ -32,27 +35,37 @@ export class NpmConfigReader {
   }
 
   /**
-   * 获取认证 token
-   * 优先级：MCP_AUTH_TOKEN > 用户名密码登录
+   * 获取认证 token（不进行登录，仅返回已配置的 token）
+   * 优先级：缓存 token > MCP_AUTH_TOKEN > null
    */
-  static async getAuthToken(): Promise<string> {
-    // 首先尝试直接获取 token
+  static getAuthTokenSync(): string | null {
+    // 首先检查缓存
+    if (this.cachedToken) {
+      return this.cachedToken;
+    }
+
+    // 尝试从配置获取 token
     const token = this.getConfigValue(this.AUTH_TOKEN_KEY, 'MCP_AUTH_TOKEN');
     if (token) {
+      this.cachedToken = token;
       return token;
     }
 
-    // 如果没有 token，尝试使用用户名密码登录
+    return null;
+  }
+
+  /**
+   * 刷新 token（使用用户名密码登录）
+   */
+  static async refreshAuthToken(): Promise<string> {
     const username = this.getConfigValue(this.USERNAME_KEY, 'MCP_USERNAME');
     const password = this.getConfigValue(this.PASSWORD_KEY, 'MCP_PASSWORD');
 
     if (!username || !password) {
       throw new Error(
-        `认证配置未找到。\n` +
-        `请配置以下之一：\n` +
-        `1. Token: npm config set ${this.AUTH_TOKEN_KEY} <your-token> 或设置环境变量 MCP_AUTH_TOKEN\n` +
-        `2. 用户名密码: npm config set ${this.USERNAME_KEY} <username> 和 npm config set ${this.PASSWORD_KEY} <password>\n` +
-        `   或设置环境变量 MCP_USERNAME 和 MCP_PASSWORD`
+        `无法刷新 token：用户名密码未配置。\n` +
+        `请配置：npm config set ${this.USERNAME_KEY} <username> 和 npm config set ${this.PASSWORD_KEY} <password>\n` +
+        `或设置环境变量 MCP_USERNAME 和 MCP_PASSWORD`
       );
     }
 
@@ -61,18 +74,35 @@ export class NpmConfigReader {
     const platform = process.env.MCP_PLATFORM || 'ZSSY_PORTAL';
 
     try {
-      return await AuthService.login(username, password, apiBaseUrl, platform);
+      const token = await AuthService.login(username, password, apiBaseUrl, platform);
+      // 更新缓存
+      this.cachedToken = token;
+      return token;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : '未知错误';
-      throw new Error(`自动登录失败: ${errorMessage}`);
+      throw new Error(`刷新 token 失败: ${errorMessage}`);
     }
   }
 
   /**
-   * 获取完整应用配置
+   * 更新缓存的 token
    */
-  static async getConfig(): Promise<AppConfig> {
-    const authToken = await this.getAuthToken();
+  static setCachedToken(token: string): void {
+    this.cachedToken = token;
+  }
+
+  /**
+   * 清除缓存的 token
+   */
+  static clearCachedToken(): void {
+    this.cachedToken = null;
+  }
+
+  /**
+   * 获取完整应用配置（不进行登录，仅返回已配置的 token）
+   */
+  static getConfigSync(): Omit<AppConfig, 'authToken'> & { authToken: string | null } {
+    const authToken = this.getAuthTokenSync();
 
     return {
       authToken,

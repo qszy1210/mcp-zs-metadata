@@ -1,4 +1,4 @@
-import { HttpClient } from './http-client.js';
+import { HttpClient, UnauthorizedError } from './http-client.js';
 import type { MetadataResponse, ObjectType, Field, FieldSchema, AppConfig } from '../types/index.js';
 import { NpmConfigReader } from '../config/npm-config.js';
 
@@ -7,25 +7,39 @@ import { NpmConfigReader } from '../config/npm-config.js';
  * 遵循单一职责原则：专注于元数据 API 调用
  */
 export class MetadataService {
-  private configPromise: Promise<AppConfig>;
+  private config: Omit<AppConfig, 'authToken'> & { authToken: string | null };
 
   constructor() {
-    // 初始化时获取配置（异步）
-    this.configPromise = NpmConfigReader.getConfig();
+    // 初始化时获取配置（同步，不进行登录）
+    this.config = NpmConfigReader.getConfigSync();
   }
 
   /**
-   * 获取配置（确保已初始化）
+   * 获取配置
    */
-  private async getConfig(): Promise<AppConfig> {
-    return this.configPromise;
+  private getConfig(): Omit<AppConfig, 'authToken'> & { authToken: string | null } {
+    return this.config;
+  }
+
+  /**
+   * 刷新 token 并更新配置
+   */
+  private async refreshToken(): Promise<void> {
+    const newToken = await NpmConfigReader.refreshAuthToken();
+    this.config = {
+      ...this.config,
+      authToken: newToken
+    };
   }
 
   /**
    * 通用请求头
    */
-  private async getHeaders() {
-    const config = await this.getConfig();
+  private getHeaders() {
+    const config = this.getConfig();
+    if (!config.authToken) {
+      throw new Error('未配置认证 token，请配置 MCP_AUTH_TOKEN 或用户名密码');
+    }
     return {
       'Authorization': config.authToken,
       'X-Request-Platform': config.platform,
@@ -34,18 +48,45 @@ export class MetadataService {
   }
 
   /**
+   * 执行请求，自动处理 401 错误并刷新 token
+   */
+  private async executeRequest<T>(
+    requestBuilder: () => Promise<T>
+  ): Promise<T> {
+    try {
+      return await requestBuilder();
+    } catch (error) {
+      // 如果是 401 错误，尝试刷新 token 并重试
+      if (error instanceof UnauthorizedError) {
+        try {
+          await this.refreshToken();
+          // 重新构建请求（使用新的 token）
+          return await requestBuilder();
+        } catch (refreshError) {
+          throw new Error(
+            `Token 刷新失败: ${refreshError instanceof Error ? refreshError.message : '未知错误'}`
+          );
+        }
+      }
+      throw error;
+    }
+  }
+
+  /**
    * 获取元数据 bundle（所有元数据）
    */
   async getMetadataBundle(params?: Record<string, string>): Promise<MetadataResponse> {
-    const config = await this.getConfig();
+    const config = this.getConfig();
     const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/bundle`;
 
-    return HttpClient.request<MetadataResponse>({
-      url,
-      method: 'GET',
-      headers: await this.getHeaders(),
-      params
-    });
+    return this.executeRequest(() =>
+      HttpClient.request<MetadataResponse>({
+        url,
+        method: 'GET',
+        headers: this.getHeaders(),
+        params
+      })
+    );
   }
 
   /**
@@ -55,86 +96,98 @@ export class MetadataService {
     objectTypeName: string,
     withRefObject: boolean = false
   ): Promise<MetadataResponse> {
-    const config = await this.getConfig();
+    const config = this.getConfig();
     const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/bundle/${objectTypeName}`;
 
-    return HttpClient.request<MetadataResponse>({
-      url,
-      method: 'GET',
-      headers: await this.getHeaders(),
-      params: { withRefObject: String(withRefObject) }
-    });
+    return this.executeRequest(() =>
+      HttpClient.request<MetadataResponse>({
+        url,
+        method: 'GET',
+        headers: this.getHeaders(),
+        params: { withRefObject: String(withRefObject) }
+      })
+    );
   }
 
   /**
    * 获取指定对象类型
    */
   async getObjectType(objectName: string, withDetail: boolean = false): Promise<ObjectType> {
-    const config = await this.getConfig();
+    const config = this.getConfig();
     const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/objectTypes/${objectName}`;
 
-    return HttpClient.request<ObjectType>({
-      url,
-      method: 'GET',
-      headers: await this.getHeaders(),
-      params: { withDetail: String(withDetail) }
-    });
+    return this.executeRequest(() =>
+      HttpClient.request<ObjectType>({
+        url,
+        method: 'GET',
+        headers: this.getHeaders(),
+        params: { withDetail: String(withDetail) }
+      })
+    );
   }
 
   /**
    * 获取指定对象类型的字段列表
    */
   async getObjectFields(objectName: string): Promise<Field[]> {
-    const config = await this.getConfig();
+    const config = this.getConfig();
     const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/objectTypes/${objectName}/fields`;
 
-    return HttpClient.request<Field[]>({
-      url,
-      method: 'GET',
-      headers: await this.getHeaders()
-    });
+    return this.executeRequest(() =>
+      HttpClient.request<Field[]>({
+        url,
+        method: 'GET',
+        headers: this.getHeaders()
+      })
+    );
   }
 
   /**
    * 获取指定字段的数据范围
    */
   async getFieldDataRange(objectTypeName: string, fieldName: string): Promise<any[]> {
-    const config = await this.getConfig();
+    const config = this.getConfig();
     const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/fieldDataRange/${objectTypeName}/${fieldName}`;
 
-    return HttpClient.request<any[]>({
-      url,
-      method: 'GET',
-      headers: await this.getHeaders()
-    });
+    return this.executeRequest(() =>
+      HttpClient.request<any[]>({
+        url,
+        method: 'GET',
+        headers: this.getHeaders()
+      })
+    );
   }
 
   /**
    * 获取指定字段模式的元数据信息
    */
   async getFieldSchema(fieldSchemaId: string): Promise<FieldSchema> {
-    const config = await this.getConfig();
+    const config = this.getConfig();
     const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/fieldSchemas/${fieldSchemaId}`;
 
-    return HttpClient.request<FieldSchema>({
-      url,
-      method: 'GET',
-      headers: await this.getHeaders()
-    });
+    return this.executeRequest(() =>
+      HttpClient.request<FieldSchema>({
+        url,
+        method: 'GET',
+        headers: this.getHeaders()
+      })
+    );
   }
 
   /**
    * 刷新服务端元数据缓存
    */
   async refreshCache(): Promise<boolean> {
-    const config = await this.getConfig();
+    const config = this.getConfig();
     const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/refreshCache`;
 
-    return HttpClient.request<boolean>({
-      url,
-      method: 'POST',
-      headers: await this.getHeaders()
-    });
+    return this.executeRequest(() =>
+      HttpClient.request<boolean>({
+        url,
+        method: 'POST',
+        headers: this.getHeaders()
+      })
+    );
   }
 
   /**
@@ -149,15 +202,17 @@ export class MetadataService {
    * 获取所有简单字典数据
    */
   async getAllDictData(dictBaseUrl?: string): Promise<any[]> {
-    const config = await this.getConfig();
+    const config = this.getConfig();
     // 支持自定义字典服务地址，否则使用默认地址
     const baseUrl = dictBaseUrl || config.apiBaseUrl;
     const url = `${baseUrl}/api/authority/system/dict-data/list-all-simple`;
 
-    return HttpClient.request<any[]>({
-      url,
-      method: 'GET',
-      headers: await this.getHeaders()
-    });
+    return this.executeRequest(() =>
+      HttpClient.request<any[]>({
+        url,
+        method: 'GET',
+        headers: this.getHeaders()
+      })
+    );
   }
 }
