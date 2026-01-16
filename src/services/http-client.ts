@@ -71,7 +71,18 @@ export class HttpClient {
         );
       }
 
-      return await response.json() as T;
+      const jsonData = await response.json() as T;
+
+      // 检查响应体中的 code 字段（某些 API 返回 HTTP 200 但 body 中 code 为 401）
+      const responseBody = jsonData as any;
+      if (responseBody && responseBody.code === 401) {
+        throw new UnauthorizedError(
+          `业务层 401: ${responseBody.msg || '未授权，token 可能已过期'}\n` +
+          `URL: ${requestUrl}`
+        );
+      }
+
+      return jsonData;
     } catch (error) {
       // 如果是 UnauthorizedError，直接抛出
       if (error instanceof UnauthorizedError) {

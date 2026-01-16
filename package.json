@@ -10,7 +10,8 @@
   "scripts": {
     "build": "tsc",
     "watch": "tsc --watch",
-    "dev": "tsc --watch"
+    "dev": "tsc --watch",
+    "test:token-refresh": "node build/test/token-refresh-test.js"
   },
   "keywords": [
     "mcp",

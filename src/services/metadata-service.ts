@@ -67,6 +67,7 @@ export class MetadataService {
 
   /**
    * 执行请求，自动处理 401 错误并刷新 token
+   * 透明处理认证，外部调用者无需关心 token 状态
    */
   private async executeRequest<T>(
     requestBuilder: () => Promise<T>
@@ -77,8 +78,10 @@ export class MetadataService {
       // 如果是 401 错误，尝试刷新 token 并重试
       if (error instanceof UnauthorizedError) {
         try {
+          // 清除旧的缓存 token，强制重新登录获取新 token
+          NpmConfigReader.clearCachedToken();
           await this.refreshToken();
-          // 重新构建请求（使用新的 token）
+          // 重新执行请求（requestBuilder 内部会重新获取 headers，使用新的 token）
           return await requestBuilder();
         } catch (refreshError) {
           throw new Error(
@@ -96,16 +99,16 @@ export class MetadataService {
   async getMetadataBundle(params?: Record<string, string>): Promise<MetadataResponse> {
     const config = this.getConfig();
     const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/bundle`;
-    const headers = await this.getHeaders();
 
-    return this.executeRequest(() =>
-      HttpClient.request<MetadataResponse>({
+    return this.executeRequest(async () => {
+      const headers = await this.getHeaders();
+      return HttpClient.request<MetadataResponse>({
         url,
         method: 'GET',
         headers,
         params
-      })
-    );
+      });
+    });
   }
 
   /**
@@ -117,16 +120,16 @@ export class MetadataService {
   ): Promise<MetadataResponse> {
     const config = this.getConfig();
     const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/bundle/${objectTypeName}`;
-    const headers = await this.getHeaders();
 
-    return this.executeRequest(() =>
-      HttpClient.request<MetadataResponse>({
+    return this.executeRequest(async () => {
+      const headers = await this.getHeaders();
+      return HttpClient.request<MetadataResponse>({
         url,
         method: 'GET',
         headers,
         params: { withRefObject: String(withRefObject) }
-      })
-    );
+      });
+    });
   }
 
   /**
@@ -135,16 +138,16 @@ export class MetadataService {
   async getObjectType(objectName: string, withDetail: boolean = false): Promise<ObjectType> {
     const config = this.getConfig();
     const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/objectTypes/${objectName}`;
-    const headers = await this.getHeaders();
 
-    return this.executeRequest(() =>
-      HttpClient.request<ObjectType>({
+    return this.executeRequest(async () => {
+      const headers = await this.getHeaders();
+      return HttpClient.request<ObjectType>({
         url,
         method: 'GET',
         headers,
         params: { withDetail: String(withDetail) }
-      })
-    );
+      });
+    });
   }
 
   /**
@@ -153,15 +156,15 @@ export class MetadataService {
   async getObjectFields(objectName: string): Promise<Field[]> {
     const config = this.getConfig();
     const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/objectTypes/${objectName}/fields`;
-    const headers = await this.getHeaders();
 
-    return this.executeRequest(() =>
-      HttpClient.request<Field[]>({
+    return this.executeRequest(async () => {
+      const headers = await this.getHeaders();
+      return HttpClient.request<Field[]>({
         url,
         method: 'GET',
         headers
-      })
-    );
+      });
+    });
   }
 
   /**
@@ -170,15 +173,15 @@ export class MetadataService {
   async getFieldDataRange(objectTypeName: string, fieldName: string): Promise<any[]> {
     const config = this.getConfig();
     const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/fieldDataRange/${objectTypeName}/${fieldName}`;
-    const headers = await this.getHeaders();
 
-    return this.executeRequest(() =>
-      HttpClient.request<any[]>({
+    return this.executeRequest(async () => {
+      const headers = await this.getHeaders();
+      return HttpClient.request<any[]>({
         url,
         method: 'GET',
         headers
-      })
-    );
+      });
+    });
   }
 
   /**
@@ -187,15 +190,15 @@ export class MetadataService {
   async getFieldSchema(fieldSchemaId: string): Promise<FieldSchema> {
     const config = this.getConfig();
     const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/fieldSchemas/${fieldSchemaId}`;
-    const headers = await this.getHeaders();
 
-    return this.executeRequest(() =>
-      HttpClient.request<FieldSchema>({
+    return this.executeRequest(async () => {
+      const headers = await this.getHeaders();
+      return HttpClient.request<FieldSchema>({
         url,
         method: 'GET',
         headers
-      })
-    );
+      });
+    });
   }
 
   /**
@@ -204,15 +207,15 @@ export class MetadataService {
   async refreshCache(): Promise<boolean> {
     const config = this.getConfig();
     const url = `${config.apiBaseUrl}/api/enterprise/sys/metadata/refreshCache`;
-    const headers = await this.getHeaders();
 
-    return this.executeRequest(() =>
-      HttpClient.request<boolean>({
+    return this.executeRequest(async () => {
+      const headers = await this.getHeaders();
+      return HttpClient.request<boolean>({
         url,
         method: 'POST',
         headers
-      })
-    );
+      });
+    });
   }
 
   /**
@@ -231,14 +234,14 @@ export class MetadataService {
     // 支持自定义字典服务地址，否则使用默认地址
     const baseUrl = dictBaseUrl || config.apiBaseUrl;
     const url = `${baseUrl}/api/authority/system/dict-data/list-all-simple`;
-    const headers = await this.getHeaders();
 
-    return this.executeRequest(() =>
-      HttpClient.request<any[]>({
+    return this.executeRequest(async () => {
+      const headers = await this.getHeaders();
+      return HttpClient.request<any[]>({
         url,
         method: 'GET',
         headers
-      })
-    );
+      });
+    });
   }
 }
